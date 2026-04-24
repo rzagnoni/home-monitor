@@ -6,6 +6,7 @@ import * as apigatewayIntegrations from 'aws-cdk-lib/aws-apigatewayv2-integratio
 import * as events from 'aws-cdk-lib/aws-events';
 import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as sns from 'aws-cdk-lib/aws-sns';
+import * as sns_subscriptions from 'aws-cdk-lib/aws-sns-subscriptions';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Runtime } from 'aws-cdk-lib/aws-lambda';
 import { CorsHttpMethod } from 'aws-cdk-lib/aws-apigatewayv2';
@@ -95,6 +96,35 @@ export class HeartbeatStack extends cdk.Stack {
     table.grantReadWriteData(checkHeartbeatFunction);
     snsTopic.grantPublish(checkHeartbeatFunction);
 
+    // Lambda: Telegram notification
+    const telegramToken =
+      this.node.tryGetContext('telegramToken') ||
+      process.env.TELEGRAM_TOKEN ||
+      '';
+    const telegramChatId =
+      this.node.tryGetContext('telegramChatId') ||
+      process.env.TELEGRAM_CHAT_ID ||
+      '';
+
+    const telegramFunction = new lambda.NodejsFunction(
+      this,
+      'TelegramFunction',
+      {
+        entry: path.join(__dirname, '../lambda/telegramNotify.ts'),
+        handler: 'handler',
+        runtime: Runtime.NODEJS_20_X,
+        timeout: cdk.Duration.seconds(10),
+        environment: {
+          TELEGRAM_TOKEN: telegramToken,
+          TELEGRAM_CHAT_ID: telegramChatId,
+        },
+      }
+    );
+
+    snsTopic.addSubscription(
+      new cdk.aws_sns_subscriptions.LambdaSubscription(telegramFunction)
+    );
+
     // HTTP API Gateway
     const httpApi = new apigateway.HttpApi(this, 'HeartbeatApi', {
       corsPreflight: {
@@ -152,8 +182,13 @@ export class HeartbeatStack extends cdk.Stack {
 
     new cdk.CfnOutput(this, 'SnsTopicArn', {
       value: snsTopic.topicArn,
-      description: 'SNS Topic ARN for email subscriptions',
+      description: 'SNS Topic ARN for subscriptions',
       exportName: 'RaspberrySnsTopicArn',
+    });
+
+    new cdk.CfnOutput(this, 'TelegramNotificationStatus', {
+      value: telegramToken && telegramChatId ? 'Configured' : 'Not configured',
+      description: 'Telegram notifications status',
     });
   }
 }

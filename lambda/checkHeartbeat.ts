@@ -50,7 +50,7 @@ export const handler = async (event: ScheduledEvent): Promise<void> => {
     const currentStatus = item.status?.S || 'online';
 
     console.log(
-      `Last ping: ${timeSinceLastPing}s ago, status: ${currentStatus}`
+      `Last ping: ${timeSinceLastPing}s ago, status: ${currentStatus}, hasAlertEpoch: ${!!lastAlertEpoch}`
     );
 
     // Check if device is offline
@@ -102,8 +102,8 @@ export const handler = async (event: ScheduledEvent): Promise<void> => {
           },
         })
       );
-    } else if (currentStatus === 'offline') {
-      // Device was offline and is now back online
+    } else if (lastAlertEpoch && timeSinceLastPing <= offlineThresholdSeconds) {
+      // Device was offline (has lastAlertEpoch) and is now back online (ping received)
       console.log(`Device ${deviceId} is back online!`);
 
       const message =

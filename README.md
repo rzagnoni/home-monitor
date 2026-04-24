@@ -159,37 +159,48 @@ curl "https://<api-id>.execute-api.us-east-1.amazonaws.com/status?deviceId=home-
 
 ### Example: Python script for continuous pings
 
-```python
-#!/usr/bin/env python3
-import requests
-import time
-import os
+1. Download the script from the project:
+```bash
+curl -o heartbeat.py https://raw.githubusercontent.com/your-repo/home-monitor/main/heartbeat.py
+chmod +x heartbeat.py
+```
 
+2. **Update configuration in the script:**
+```python
 DEVICE_ID = "home-raspberry"
-PING_URL = "https://<api-id>.execute-api.us-east-1.amazonaws.com/ping"
+PING_URL = "https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/ping"
 API_KEY = "your-secret-api-key-here"
 PING_INTERVAL = 60  # seconds
+```
 
-def send_ping():
-    try:
-        response = requests.post(
-            PING_URL,
-            json={"deviceId": DEVICE_ID},
-            headers={"x-api-key": API_KEY},
-            timeout=10
-        )
-        if response.status_code == 200:
-            print(f"✓ Ping sent at {response.json()['lastPingAt']}")
-        else:
-            print(f"✗ Ping failed: {response.status_code}")
-    except Exception as e:
-        print(f"✗ Error: {e}")
+3. **Test connectivity first:**
+```bash
+curl -o test-connectivity.sh https://raw.githubusercontent.com/your-repo/home-monitor/main/test-connectivity.sh
+chmod +x test-connectivity.sh
+./test-connectivity.sh
+```
 
-if __name__ == "__main__":
-    print(f"Starting heartbeat monitor (interval: {PING_INTERVAL}s)")
-    while True:
-        send_ping()
-        time.sleep(PING_INTERVAL)
+This script checks:
+- Internet connectivity
+- DNS resolution of AWS endpoint
+- HTTPS connectivity
+- API endpoint authentication
+
+4. **Run the monitor:**
+```bash
+python3 heartbeat.py
+```
+
+Expected output:
+```
+Starting heartbeat monitor
+  Device ID: home-raspberry
+  Endpoint: https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/ping
+  Interval: 60s
+
+2026-04-24 10:30:45,123 - INFO - ✓ Ping sent successfully at 2026-04-24T10:30:45.123Z
+2026-04-24 10:31:45,456 - INFO - ✓ Ping sent successfully at 2026-04-24T10:31:45.456Z
+...
 ```
 
 ### Example: Bash script with systemd
@@ -286,23 +297,34 @@ aws sns list-subscriptions-by-topic --topic-arn <SNS_TOPIC_ARN>
 
 ## Troubleshooting
 
-### "Invalid API key" error on /ping
-- Verify the API key in AWS Secrets Manager matches the one used in requests
-- Check header name is exactly `x-api-key` (case-insensitive)
+See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for detailed diagnostics.
 
-### No notifications received
-- Confirm SNS subscription is confirmed (check email)
-- Verify SNS topic has the correct ARN
-- Check Lambda logs for SNS publish errors
+**Common issues:**
 
-### Device shows offline immediately
-- Check OFFLINE_THRESHOLD_SECONDS value (default 180s = 3 min)
-- Verify network connectivity from device
-- Check device has correct PING_URL and API_KEY
+| Error | Cause | Solution |
+|-------|-------|----------|
+| `Name or service not known` | DNS resolution fails | Check internet, run `test-connectivity.sh` |
+| `Max retries exceeded` | Network unreachable | Test with `ping 8.8.8.8` |
+| `Invalid or missing x-api-key` | Wrong API key | Update from AWS Secrets Manager |
+| `Failed to establish connection` | Firewall blocks HTTPS | Test with `curl` to endpoint |
+| Device shows offline immediately | Threshold too small | Increase `OFFLINE_THRESHOLD_SECONDS` |
+| No email notifications | SNS not subscribed | Confirm email subscription from inbox |
 
-### DynamoDB capacity exceeded
-- Stack uses PAY_PER_REQUEST billing, suitable for low-frequency pings
-- For high frequency, consider changing to provisioned capacity
+**Quick fix for Raspberry Pi:**
+
+```bash
+# 1. Test connectivity
+chmod +x test-connectivity.sh
+./test-connectivity.sh
+
+# 2. If test fails, check specific issues:
+ping 8.8.8.8                    # Internet connection
+nslookup ega9ykvl7c.execute-api.eu-west-1.amazonaws.com  # DNS
+curl https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/ping  # HTTPS
+
+# 3. Run heartbeat with full output
+python3 -u heartbeat.py
+```
 
 ## Development
 

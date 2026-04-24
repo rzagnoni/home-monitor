@@ -1,2 +1,71 @@
-node_modules
-cdk.out
+# Dependencies
+node_modules/
+package-lock.json
+yarn.lock
+
+# Build output
+dist/
+*.js
+*.d.ts
+!bin/**/*.js
+!lib/**/*.js
+!lambda/**/*.js
+
+# CDK asset staging directory
+.cdk.staging/
+cdk.out/
+
+# OS-specific
+.DS_Store
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+secret.txt
+credentials.json
+
+# AWS
+aws-exports.js
+amplify-exports.js
+amplifyconfiguration.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Outputs
+outputs.json
+*.backup
