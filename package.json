@@ -1,0 +1,28 @@
+{
+  "name": "home-monitor-heartbeat",
+  "version": "0.1.0",
+  "description": "AWS CDK Heartbeat Monitor for Raspberry Pi",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc",
+    "cdk": "cdk",
+    "cdk:deploy": "cdk deploy --require-approval never",
+    "cdk:synth": "cdk synth",
+    "cdk:diff": "cdk diff",
+    "cdk:destroy": "cdk destroy --force"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.100.0",
+    "constructs": "^10.0.0",
+    "@aws-sdk/client-dynamodb": "^3.500.0",
+    "@aws-sdk/lib-dynamodb": "^3.500.0",
+    "@aws-sdk/client-sns": "^3.500.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.0",
+    "aws-cdk": "^2.100.0",
+    "esbuild": "^0.19.0",
+    "@types/node": "^20.0.0",
+    "ts-node": "^10.9.0"
+  }
+}

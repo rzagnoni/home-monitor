@@ -1,0 +1,7 @@
+{
+  "RaspberryHeartbeatStack": {
+    "SnsTopicArn": "arn:aws:sns:eu-west-1:583230233382:raspberry-heartbeat-alerts",
+    "PingEndpoint": "https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/ping",
+    "StatusEndpoint": "https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/status"
+  }
+}

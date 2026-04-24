@@ -1,0 +1,8 @@
+{
+  "app": "npx ts-node bin/app.ts",
+  "watch": {
+    "include": ["**"],
+    "exclude": ["README.md", "node_modules", "dist", "cdk.out"]
+  },
+  "context": {}
+}

@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cdk bootstrap *)",
+      "Bash(cdk deploy *)",
+      "Bash(aws secretsmanager *)",
+      "Bash(curl -s -X POST https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/ping -H 'x-api-key: alcorsaronerononglidevirompereilcazzo#' -H 'Content-Type: application/json' -d '{\"deviceId\":\"home-raspberry\"}')",
+      "Bash(curl -s 'https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/status?deviceId=home-raspberry')",
+      "Bash(curl -s -X POST https://ega9ykvl7c.execute-api.eu-west-1.amazonaws.com/ping -H 'Content-Type: application/json' -d '{\"deviceId\":\"home-raspberry\"}')",
+      "Bash(aws dynamodb *)"
+    ]
+  }
+}
