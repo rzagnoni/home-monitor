@@ -18,6 +18,8 @@ const alertCooldownSeconds = parseInt(
 const snsTopicArn = process.env.SNS_TOPIC_ARN || '';
 
 export const handler = async (event: ScheduledEvent): Promise<void> => {
+  console.log(`[START] CheckHeartbeat handler invoked at ${new Date().toISOString()}`);
+
   try {
     console.log(`Checking heartbeat for device: ${deviceId}`);
 
@@ -86,25 +88,32 @@ export const handler = async (event: ScheduledEvent): Promise<void> => {
       await publishNotification(message);
 
       // Update lastAlertEpoch in DynamoDB
-      await dynamoDb.send(
-        new UpdateItemCommand({
-          TableName: tableName,
-          Key: {
-            deviceId: { S: deviceId },
-          },
-          UpdateExpression: 'SET lastAlertEpoch = :alertEpoch, #status = :status',
-          ExpressionAttributeNames: {
-            '#status': 'status',
-          },
-          ExpressionAttributeValues: {
-            ':alertEpoch': { N: String(now) },
-            ':status': { S: 'offline' },
-          },
-        })
-      );
-    } else if (lastAlertEpoch && timeSinceLastPing <= offlineThresholdSeconds) {
-      // Device was offline (has lastAlertEpoch) and is now back online (ping received)
-      console.log(`Device ${deviceId} is back online!`);
+      try {
+        console.log(`Updating DynamoDB with lastAlertEpoch=${now}`);
+        await dynamoDb.send(
+          new UpdateItemCommand({
+            TableName: tableName,
+            Key: {
+              deviceId: { S: deviceId },
+            },
+            UpdateExpression: 'SET lastAlertEpoch = :alertEpoch, #status = :status',
+            ExpressionAttributeNames: {
+              '#status': 'status',
+            },
+            ExpressionAttributeValues: {
+              ':alertEpoch': { N: String(now) },
+              ':status': { S: 'offline' },
+            },
+          })
+        );
+        console.log('DynamoDB update successful');
+      } catch (error) {
+        console.error('Failed to update DynamoDB:', error);
+        throw error;
+      }
+    } else if (currentStatus === 'offline' && timeSinceLastPing <= offlineThresholdSeconds) {
+      // Device was offline (status=offline in DB) and is now back online
+      console.log(`✅ Device ${deviceId} is BACK ONLINE! Sending notification...`);
 
       const message =
         `✅ Raspberry Heartbeat Monitor\n\n` +
@@ -113,23 +122,29 @@ export const handler = async (event: ScheduledEvent): Promise<void> => {
         `Time: ${new Date().toISOString()}`;
 
       await publishNotification(message);
+      console.log('Back online notification sent');
 
       // Update status to online and reset lastAlertEpoch
-      await dynamoDb.send(
-        new UpdateItemCommand({
-          TableName: tableName,
-          Key: {
-            deviceId: { S: deviceId },
-          },
-          UpdateExpression: 'SET #status = :status REMOVE lastAlertEpoch',
-          ExpressionAttributeNames: {
-            '#status': 'status',
-          },
-          ExpressionAttributeValues: {
-            ':status': { S: 'online' },
-          },
-        })
-      );
+      try {
+        await dynamoDb.send(
+          new UpdateItemCommand({
+            TableName: tableName,
+            Key: {
+              deviceId: { S: deviceId },
+            },
+            UpdateExpression: 'SET #status = :status REMOVE lastAlertEpoch',
+            ExpressionAttributeNames: {
+              '#status': 'status',
+            },
+            ExpressionAttributeValues: {
+              ':status': { S: 'online' },
+            },
+          })
+        );
+        console.log('Status updated to online');
+      } catch (error) {
+        console.error('Failed to update status:', error);
+      }
     } else {
       console.log(`Device ${deviceId} is online and healthy`);
     }

@@ -1,6 +1,7 @@
 import {
   DynamoDBClient,
   PutItemCommand,
+  UpdateItemCommand,
 } from '@aws-sdk/client-dynamodb';
 import { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from 'aws-lambda';
 
@@ -73,17 +74,23 @@ export const handler = async (
     const userAgent =
       event.headers['user-agent'] || 'unknown';
 
-    // Update DynamoDB
+    // Update DynamoDB (preserve offline status if set by checker)
     await dynamoDb.send(
-      new PutItemCommand({
+      new UpdateItemCommand({
         TableName: tableName,
-        Item: {
+        Key: {
           deviceId: { S: deviceId },
-          lastPingAt: { S: lastPingAt },
-          lastPingEpoch: { N: String(lastPingEpoch) },
-          ip: { S: ip },
-          userAgent: { S: userAgent },
-          status: { S: 'online' },
+        },
+        UpdateExpression: 'SET lastPingAt = :pingAt, lastPingEpoch = :pingEpoch, ip = :ip, userAgent = :ua, #s = if_not_exists(#s, :online)',
+        ExpressionAttributeNames: {
+          '#s': 'status',
+        },
+        ExpressionAttributeValues: {
+          ':pingAt': { S: lastPingAt },
+          ':pingEpoch': { N: String(lastPingEpoch) },
+          ':ip': { S: ip },
+          ':ua': { S: userAgent },
+          ':online': { S: 'online' },
         },
       })
     );
